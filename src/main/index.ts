@@ -11,9 +11,13 @@ import type {
   SaveFileResult,
   SaveKind
 } from '../shared/api'
+import { createPathGrants } from './pathGrants'
 
 const isDev = !app.isPackaged
 let mainWindow: BrowserWindow | null = null
+/** Caminhos escolhidos pelo usuário nos diálogos ou restaurados da sessão salva. */
+const grants = createPathGrants()
+const SEM_AUTORIZACAO = 'Caminho não autorizado. Abra ou salve o arquivo pelo menu do app.'
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -191,6 +195,7 @@ function registerIpc(): void {
       ]
     })
     if (result.canceled || result.filePaths.length === 0) return { canceled: true }
+    grants.grant(result.filePaths[0])
     try {
       const content = await fs.readFile(result.filePaths[0], 'utf8')
       return { canceled: false, filePath: result.filePaths[0], content }
@@ -200,6 +205,7 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('file:read', async (_event, filePath: string) => {
+    if (!grants.isGranted(filePath)) return { ok: false, error: SEM_AUTORIZACAO }
     try {
       const content = await fs.readFile(filePath, 'utf8')
       return { ok: true, content }
@@ -209,6 +215,7 @@ function registerIpc(): void {
   })
 
   ipcMain.handle('file:save', async (_event, filePath: string, content: string) => {
+    if (!grants.isGranted(filePath)) return { ok: false, error: SEM_AUTORIZACAO }
     try {
       await fs.mkdir(dirname(filePath), { recursive: true })
       await fs.writeFile(filePath, content, 'utf8')
@@ -237,6 +244,7 @@ function registerIpc(): void {
             ]
       })
       if (result.canceled || !result.filePath) return { canceled: true }
+      grants.grant(result.filePath)
       return { canceled: false, filePath: result.filePath }
     }
   )
@@ -274,7 +282,9 @@ function registerIpc(): void {
     try {
       const file = join(app.getPath('userData'), 'session-state.json')
       const raw = await fs.readFile(file, 'utf8')
-      return JSON.parse(raw)
+      const state = JSON.parse(raw)
+      grants.grantFromState(state)
+      return state
     } catch {
       return null
     }
