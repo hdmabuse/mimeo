@@ -15,5 +15,6 @@
     "allowSyntheticDefaultImports": true,
     "noEmit": true
   },
-  "include": ["src/renderer/src/**/*.ts", "src/renderer/src/**/*.tsx", "src/renderer/src/**/*.d.ts", "src/preload/index.d.ts", "src/shared/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/renderer/src/**/*.ts", "src/renderer/src/**/*.tsx", "src/renderer/src/**/*.d.ts", "src/preload/index.d.ts", "src/shared/**/*.ts", "tests/**/*.ts" ],
+  "exclude": ["tests/pathGrants.test.ts"]
 }
